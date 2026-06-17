@@ -17,20 +17,15 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE TYPE campaign_status AS ENUM ('draft', 'active', 'paused', 'ended')")
-    op.execute("CREATE TYPE campaign_visibility AS ENUM ('public', 'private')")
-    op.execute("CREATE TYPE payout_type AS ENUM ('cpa', 'cpl', 'cpc', 'revshare')")
-    op.execute("CREATE TYPE application_status AS ENUM ('pending', 'approved', 'rejected')")
-
     op.create_table(
         "campaigns",
         sa.Column("id", sa.UUID(as_uuid=True), primary_key=True),
         sa.Column("name", sa.String(length=255), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("advertiser_id", sa.UUID(as_uuid=True), nullable=False),
-        sa.Column("status", sa.Enum("draft", "active", "paused", "ended", name="campaign_status", create_type=False), nullable=False, server_default="draft"),
-        sa.Column("visibility", sa.Enum("public", "private", name="campaign_visibility", create_type=False), nullable=False, server_default="public"),
-        sa.Column("payout_type", sa.Enum("cpa", "cpl", "cpc", "revshare", name="payout_type", create_type=False), nullable=False, server_default="cpa"),
+        sa.Column("status", sa.Enum("draft", "active", "paused", "ended", name="campaign_status"), nullable=False, server_default="draft"),
+        sa.Column("visibility", sa.Enum("public", "private", name="campaign_visibility"), nullable=False, server_default="public"),
+        sa.Column("payout_type", sa.Enum("cpa", "cpl", "cpc", "revshare", name="payout_type"), nullable=False, server_default="cpa"),
         sa.Column("payout_value", sa.Numeric(14, 4), nullable=False, server_default="0"),
         sa.Column("currency", sa.String(length=3), nullable=False, server_default="USD"),
         sa.Column("allowed_traffic_types", sa.Text(), nullable=True),
@@ -52,7 +47,7 @@ def upgrade() -> None:
         sa.Column("id", sa.UUID(as_uuid=True), primary_key=True),
         sa.Column("publisher_id", sa.UUID(as_uuid=True), nullable=False),
         sa.Column("campaign_id", sa.UUID(as_uuid=True), sa.ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("status", sa.Enum("pending", "approved", "rejected", name="application_status", create_type=False), nullable=False, server_default="pending"),
+        sa.Column("status", sa.Enum("pending", "approved", "rejected", name="application_status"), nullable=False, server_default="pending"),
         sa.Column("note", sa.Text(), nullable=True),
         sa.Column("website_url", sa.String(length=2048), nullable=True),
         sa.Column("tracking_token", sa.String(length=64), nullable=True),
