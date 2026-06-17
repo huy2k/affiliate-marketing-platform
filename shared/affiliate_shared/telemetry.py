@@ -49,5 +49,31 @@ def setup_telemetry(app: "FastAPI", settings: "BaseServiceSettings") -> None:
     _initialized = True
 
 
+def init_tracing(app: "FastAPI", service_name: str, endpoint: str) -> None:
+    global _initialized
+    if _initialized:
+        return
+
+    resource = Resource.create(
+        {
+            SERVICE_NAME: service_name,
+            "deployment.environment": "development",
+        }
+    )
+    provider = TracerProvider(resource=resource)
+    exporter = OTLPSpanExporter(
+        endpoint=f"{endpoint.rstrip('/')}/v1/traces"
+    )
+    provider.add_span_processor(BatchSpanProcessor(exporter))
+    trace.set_tracer_provider(provider)
+
+    FastAPIInstrumentor.instrument_app(app)
+    HTTPXClientInstrumentor().instrument()
+    SQLAlchemyInstrumentor().instrument()
+
+    _initialized = True
+
+
 def get_tracer(name: str) -> trace.Tracer:
     return trace.get_tracer(name)
+

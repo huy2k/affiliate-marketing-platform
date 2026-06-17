@@ -42,3 +42,8 @@ def setup_metrics(app: "FastAPI") -> None:
         should_ignore_untemplated=True,
         excluded_handlers=["/metrics", "/health/.*"],
     ).instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
+
+
+def install_metrics(app: "FastAPI", service_name: str | None = None) -> None:
+    setup_metrics(app)
+
