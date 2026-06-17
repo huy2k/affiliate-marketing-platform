@@ -1,4 +1,5 @@
-.env
+.env*
+!.env.example
 venv
 __pycache__/
 *.pyc
@@ -25,3 +26,6 @@ htmlcov/
 .pytest_cache/
 .mypy_cache/
 .agent/
+.venv/
+.ruff_cache/
+.claude/settings.local.json
