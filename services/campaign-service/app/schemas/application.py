@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class ApplicationCreate(BaseModel):
@@ -20,6 +20,8 @@ class ApplicationUpdate(BaseModel):
 
 
 class ApplicationPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     publisher_id: UUID
     campaign_id: UUID

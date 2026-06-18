@@ -32,6 +32,7 @@ class CampaignService:
     async def create_campaign(self, *, advertiser_id: UUID, **kwargs) -> Campaign:
         campaign = await self.campaigns.create(advertiser_id=advertiser_id, **kwargs)
         await self.session.commit()
+        await self.session.refresh(campaign)
         logger.info("campaign.created", campaign_id=str(campaign.id))
         return campaign
 
@@ -57,6 +58,7 @@ class CampaignService:
             raise ForbiddenError("not_campaign_owner")
         updated = await self.campaigns.update(campaign, **kwargs)
         await self.session.commit()
+        await self.session.refresh(updated)
         logger.info("campaign.updated", campaign_id=str(campaign_id))
         return updated
 
@@ -86,6 +88,7 @@ class CampaignService:
             reviewed_at=datetime.now(timezone.utc) if auto_status == "approved" else None,
         )
         await self.session.commit()
+        await self.session.refresh(mapping)
         logger.info(
             "application.created",
             application_id=str(mapping.id),
@@ -121,6 +124,7 @@ class CampaignService:
             reviewed_at=datetime.now(timezone.utc),
         )
         await self.session.commit()
+        await self.session.refresh(updated)
         logger.info("application.reviewed", application_id=str(application_id), status=status)
 
         # Emit event if approved

@@ -8,7 +8,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
-from app.db import get_session_factory
+from app.core.deps import get_db_session
 from app.main import create_app
 from app.models import Base
 
@@ -45,10 +45,10 @@ async def test_session(test_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 async def client(test_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     app = create_app()
 
-    async def override_session():
+    async def override_db_session():
         yield test_session
 
-    app.dependency_overrides[get_session_factory] = override_session
+    app.dependency_overrides[get_db_session] = override_db_session
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
