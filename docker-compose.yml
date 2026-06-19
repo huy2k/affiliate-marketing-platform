@@ -100,8 +100,13 @@ services:
 
   prometheus:
     image: prom/prometheus:v2.54.1
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.config.file=/etc/prometheus/web.yml'
+      - '--storage.tsdb.path=/prometheus'
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/web.yml:/etc/prometheus/web.yml:ro
     ports:
       - "9090:9090"
 
@@ -111,6 +116,8 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      PROMETHEUS_USER: ${PROMETHEUS_USER:-admin}
+      PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:-12345}
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
