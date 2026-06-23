@@ -69,21 +69,52 @@ class ConversionRepository:
 
     async def get_stats_by_publisher(self, publisher_id: int) -> dict:
         """Get conversion statistics for a publisher."""
-        result = await self.db.execute(
-            select(
-                func.count(Conversion.id).label("total_conversions"),
-                func.sum(Conversion.amount).label("total_amount"),
-                func.sum(Conversion.payout).label("total_payout"),
-                func.count(Conversion.id).filter(Conversion.status == "approved").label("approved"),
-                func.count(Conversion.id).filter(Conversion.status == "pending").label("pending"),
-                func.count(Conversion.id).filter(Conversion.status == "rejected").label("rejected"),
-            ).where(Conversion.publisher_id == publisher_id)
+        return await self.get_dashboard_stats(publisher_id=publisher_id)
+
+    async def get_all_conversions(
+        self,
+        publisher_id: Optional[int] = None,
+        campaign_id: Optional[int] = None,
+        status: Optional[str] = None,
+        limit: int = 100,
+    ) -> list[Conversion]:
+        """Get conversions with optional filters."""
+        stmt = select(Conversion)
+        if publisher_id is not None:
+            stmt = stmt.where(Conversion.publisher_id == publisher_id)
+        if campaign_id is not None:
+            stmt = stmt.where(Conversion.campaign_id == campaign_id)
+        if status is not None:
+            stmt = stmt.where(Conversion.status == status)
+        stmt = stmt.order_by(Conversion.created_at.desc()).limit(limit)
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_dashboard_stats(
+        self,
+        publisher_id: Optional[int] = None,
+        campaign_id: Optional[int] = None,
+    ) -> dict:
+        """Get summary statistics for dashboard."""
+        stmt = select(
+            func.count(Conversion.id).label("total_conversions"),
+            func.sum(Conversion.amount).label("total_amount"),
+            func.sum(Conversion.payout).label("total_payout"),
+            func.count(Conversion.id).filter(Conversion.status == "approved").label("approved"),
+            func.count(Conversion.id).filter(Conversion.status == "pending").label("pending"),
+            func.count(Conversion.id).filter(Conversion.status == "rejected").label("rejected"),
         )
+        if publisher_id is not None:
+            stmt = stmt.where(Conversion.publisher_id == publisher_id)
+        if campaign_id is not None:
+            stmt = stmt.where(Conversion.campaign_id == campaign_id)
+
+        result = await self.db.execute(stmt)
         row = result.first()
         return {
             "total_conversions": row.total_conversions or 0,
-            "total_amount": float(row.total_amount or 0),
-            "total_payout": float(row.total_payout or 0),
+            "total_amount": float(row.total_amount or 0) if row.total_amount else 0.0,
+            "total_payout": float(row.total_payout or 0) if row.total_payout else 0.0,
             "approved_conversions": row.approved or 0,
             "pending_conversions": row.pending or 0,
             "rejected_conversions": row.rejected or 0,

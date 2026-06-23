@@ -20,8 +20,8 @@ router = APIRouter()
 @router.get("/click")
 async def handle_click(
     request: Request,
-    pub_id: Annotated[int, Query(description="Publisher ID")],
-    camp_id: Annotated[int, Query(description="Campaign ID")],
+    pub_id: Annotated[str, Query(description="Publisher ID")],
+    camp_id: Annotated[str, Query(description="Campaign ID")],
     tid: Annotated[str, Query(description="Tracking token")],
     tracking_service: Annotated[TrackingService, Depends()],
 ):

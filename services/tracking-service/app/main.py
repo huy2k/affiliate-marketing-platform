@@ -68,11 +68,21 @@ async def lifespan(app: FastAPI):
     logger.info("tracking_service_stopped")
 
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(
     title="Tracking Service",
     description="Click tracking and redirect service for affiliate platform",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(tracking_router)

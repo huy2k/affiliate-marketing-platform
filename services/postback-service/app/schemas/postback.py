@@ -20,8 +20,8 @@ class ConversionResponse(BaseModel):
     id: int
     click_id: str
     order_id: str
-    publisher_id: int
-    campaign_id: int
+    publisher_id: str
+    campaign_id: str
     status: str
     amount: float
     currency: str

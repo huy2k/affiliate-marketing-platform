@@ -13,8 +13,8 @@ class Conversion(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     click_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     order_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    publisher_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    campaign_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    publisher_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    campaign_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     tracking_token: Mapped[str] = mapped_column(String(255), nullable=False)
 
     status: Mapped[str] = mapped_column(
