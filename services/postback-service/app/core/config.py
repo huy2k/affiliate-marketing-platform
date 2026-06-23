@@ -28,5 +28,8 @@ class Settings(BaseSettings):
     OTEL_EXPORTER_OTLP_ENDPOINT: str = "http://localhost:4317"
     ENABLE_TRACING: bool = True
 
+    # Services
+    AUTH_SERVICE_URL: str = "http://localhost:8001"
+
 
 settings = Settings()

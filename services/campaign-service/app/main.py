@@ -8,6 +8,7 @@ from affiliate_shared.logging import CorrelationIdMiddleware, configure_logging,
 from affiliate_shared.metrics import install_metrics
 from affiliate_shared.telemetry import init_tracing
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.api.v1.campaigns import router as campaigns_router
@@ -37,6 +38,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.add_middleware(CorrelationIdMiddleware)
     install_exception_handlers(app)
     install_metrics(app, service_name=settings.service_name)

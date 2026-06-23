@@ -26,13 +26,13 @@ class TrackingService:
         self.redis = redis
         self.kafka_producer = kafka_producer
 
-    def generate_tracking_token(self, publisher_id: int, campaign_id: int) -> str:
+    def generate_tracking_token(self, publisher_id: str, campaign_id: str) -> str:
         """Generate a tracking token for publisher-campaign pair."""
         data = f"{publisher_id}:{campaign_id}:{uuid.uuid4()}"
         return hashlib.sha256(data.encode()).hexdigest()[:32]
 
     async def validate_tracking_token(
-        self, tracking_token: str, publisher_id: int, campaign_id: int
+        self, tracking_token: str, publisher_id: str, campaign_id: str
     ) -> bool:
         """Validate tracking token from cache or database."""
         cache_key = f"tracking_token:{tracking_token}"
@@ -47,7 +47,7 @@ class TrackingService:
         return True
 
     async def cache_tracking_token(
-        self, tracking_token: str, publisher_id: int, campaign_id: int
+        self, tracking_token: str, publisher_id: str, campaign_id: str
     ):
         """Cache tracking token for fast lookup."""
         cache_key = f"tracking_token:{tracking_token}"
@@ -56,8 +56,8 @@ class TrackingService:
 
     async def record_click(
         self,
-        publisher_id: int,
-        campaign_id: int,
+        publisher_id: str,
+        campaign_id: str,
         tracking_token: str,
         ip: str,
         user_agent: str,

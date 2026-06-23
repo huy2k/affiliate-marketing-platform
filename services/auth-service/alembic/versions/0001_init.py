@@ -24,11 +24,14 @@ def upgrade() -> None:
         sa.Column("password_hash", sa.String(length=255), nullable=False),
         sa.Column("role", sa.String(length=32), nullable=False, server_default="publisher"),
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
+        sa.Column("api_key", sa.String(length=255), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.UniqueConstraint("email", name="uq_users_email"),
+        sa.UniqueConstraint("api_key", name="uq_users_api_key"),
     )
     op.create_index("ix_users_email", "users", ["email"])
+    op.create_index("ix_users_api_key", "users", ["api_key"])
 
     op.create_table(
         "refresh_tokens",

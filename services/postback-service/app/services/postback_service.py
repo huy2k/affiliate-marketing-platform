@@ -82,8 +82,8 @@ class PostbackService:
         if not click_data:
             logger.error("click_data_not_found", click_id=request.click_id)
             # For demo purposes, use placeholder values
-            publisher_id = 1
-            campaign_id = 1
+            publisher_id = "1"
+            campaign_id = "1"
             tracking_token = "unknown"
         else:
             publisher_id = click_data["publisher_id"]

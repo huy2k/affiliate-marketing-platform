@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Request, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 import structlog
 from app.db import get_db
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, get_advertiser_from_api_key
 from app.repositories.conversion_repository import ConversionRepository
 from app.services.postback_service import PostbackService
 from app.schemas.postback import (
@@ -21,6 +21,7 @@ async def receive_postback(
     request: Request,
     postback: PostbackRequest,
     postback_service: Annotated[PostbackService, Depends()],
+    advertiser: Annotated[dict, Depends(get_advertiser_from_api_key)],
 ):
     """
     Receive postback from advertiser.
@@ -59,21 +60,94 @@ async def get_conversion(
 
     # Check authorization
     user_role = current_user.get("role")
-    if user_role == "publisher" and conversion.publisher_id != current_user.get("user_id"):
+    if user_role == "publisher" and conversion.publisher_id != current_user.get("sub"):
         raise HTTPException(status_code=403, detail="Not authorized to view this conversion")
 
     return PostbackService(repo, None, None)._to_response(conversion)
 
 
+@router.get("/conversions", response_model=list[ConversionResponse])
+async def list_conversions(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[dict, Depends(get_current_user)],
+    publisher_id: str | None = None,
+    campaign_id: str | None = None,
+    status: str | None = None,
+    limit: int = 100,
+):
+    """List conversions with optional filters (role-based access)."""
+    user_role = current_user.get("role")
+    user_id = current_user.get("sub")
+
+    repo = ConversionRepository(db)
+
+    # Role checks
+    if user_role == "publisher":
+        # Publishers can only see their own conversions
+        conversions = await repo.get_all_conversions(
+            publisher_id=user_id,
+            campaign_id=campaign_id,
+            status=status,
+            limit=limit,
+        )
+    elif user_role == "advertiser":
+        conversions = await repo.get_all_conversions(
+            publisher_id=publisher_id,
+            campaign_id=campaign_id,
+            status=status,
+            limit=limit,
+        )
+    else:  # admin
+        conversions = await repo.get_all_conversions(
+            publisher_id=publisher_id,
+            campaign_id=campaign_id,
+            status=status,
+            limit=limit,
+        )
+
+    # Convert to response
+    svc = PostbackService(repo, None, None)
+    return [svc._to_response(c) for c in conversions]
+
+
+@router.get("/dashboard/stats", response_model=ConversionStatsResponse)
+async def get_dashboard_stats(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[dict, Depends(get_current_user)],
+    publisher_id: str | None = None,
+    campaign_id: str | None = None,
+):
+    """Get dashboard stats (role-based access)."""
+    user_role = current_user.get("role")
+    user_id = current_user.get("sub")
+
+    repo = ConversionRepository(db)
+
+    if user_role == "publisher":
+        stats = await repo.get_dashboard_stats(publisher_id=user_id)
+    elif user_role == "advertiser":
+        stats = await repo.get_dashboard_stats(
+            publisher_id=publisher_id,
+            campaign_id=campaign_id,
+        )
+    else:  # admin
+        stats = await repo.get_dashboard_stats(
+            publisher_id=publisher_id,
+            campaign_id=campaign_id,
+        )
+
+    return ConversionStatsResponse(**stats)
+
+
 @router.get("/publishers/{publisher_id}/stats", response_model=ConversionStatsResponse)
 async def get_publisher_stats(
-    publisher_id: int,
+    publisher_id: str,
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[dict, Depends(get_current_user)],
 ):
     """Get conversion statistics for a publisher."""
     user_role = current_user.get("role")
-    if user_role == "publisher" and publisher_id != current_user.get("user_id"):
+    if user_role == "publisher" and publisher_id != current_user.get("sub"):
         raise HTTPException(status_code=403, detail="Not authorized")
 
     repo = ConversionRepository(db)
@@ -85,9 +159,9 @@ async def get_publisher_stats(
 async def update_conversion_status(
     conversion_id: int,
     status: str,
-    payout: float | None = None,
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: Annotated[dict, Depends(get_current_user)],
+    payout: float | None = None,
 ):
     """Update conversion status (admin only)."""
     if current_user.get("role") != "admin":
